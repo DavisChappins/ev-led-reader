@@ -79,7 +79,7 @@ static int decodeFaultCode(Adafruit_APDS9960& apds) {
 }
 
 Reading sampleCharger(Adafruit_APDS9960& apds) {
-  Reading r = {"unknown", -1, 0, 0, 0, 0, 0, 0, 0};
+  Reading r = {"unknown", -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, '?', false};
 
   uint16_t clearMin = 65535, clearMax = 0;
   const int nSamples = SAMPLE_WINDOW_MS / SAMPLE_INTERVAL_MS;
@@ -105,7 +105,8 @@ Reading sampleCharger(Adafruit_APDS9960& apds) {
   }
 
   r.clearPeak  = clearMax;
-  r.clearRange = clearMax - clearMin;
+  r.clearMin   = (clearMax >= clearMin) ? clearMin : 0;  // guard: no samples => keep 0, not 65535
+  r.clearRange = clearMax - r.clearMin;
 
   if (clearMax < OFF_CLEAR_THRESHOLD) { r.state = "power_off"; return r; }
 
@@ -129,16 +130,19 @@ Reading sampleCharger(Adafruit_APDS9960& apds) {
   }
 
   if (litFrames > 0) { r.rn = sumRn/litFrames; r.gn = sumGn/litFrames; r.bn = sumBn/litFrames; }
+  r.litFrames = litFrames;
 
   float windowSec = (count * SAMPLE_INTERVAL_MS) / 1000.0;
   r.blinkHz = (windowSec > 0) ? (r.transitions / 2.0) / windowSec : 0;
 
   bool flashing = (r.transitions >= FLASH_MIN_TRANSITIONS) && (r.clearRange >= FLASH_MIN_RANGE);
+  r.flashing = flashing;
 
   char color = '?';
   if (r.gn > GREEN_MIN && r.gn > r.rn + COLOR_MARGIN && r.gn > r.bn + COLOR_MARGIN) color = 'G';
   else if (r.bn > BLUE_MIN && r.bn > r.rn + COLOR_MARGIN && r.bn > r.gn + COLOR_MARGIN) color = 'B';
   else if (r.rn > RED_MIN && r.rn > r.gn + COLOR_MARGIN && r.rn > r.bn + COLOR_MARGIN) color = 'R';
+  r.color = color;
 
   if      (color == 'B' && !flashing) r.state = "ready";
   else if (color == 'B' &&  flashing) r.state = "vehicle_detected";

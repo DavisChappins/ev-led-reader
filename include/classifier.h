@@ -8,9 +8,14 @@ struct Reading {
   int      faultCode;    // -1 if none
   int      transitions;  // on/off transitions observed (flash evidence)
   float    rn, gn, bn;   // normalized color averages over lit frames
-  uint16_t clearPeak;    // brightest Clear seen
+  uint16_t clearPeak;    // brightest Clear seen (max)
   uint16_t clearRange;   // max-min Clear (flash magnitude)
   float    blinkHz;      // estimated flash rate
+  // ---- diagnostics (for remote tuning via the POST packet) ----
+  uint16_t clearMin;     // dimmest Clear seen (min) — with clearPeak, reconstructs the flash thresholds
+  int      litFrames;    // frames that counted as "lit" (color-averaged)
+  char     color;        // dominant color the classifier picked: 'G' 'B' 'R' '?'
+  bool     flashing;     // final steady/flash decision
 };
 
 // Watch the LED for SAMPLE_WINDOW_MS, classify, return the Reading.
